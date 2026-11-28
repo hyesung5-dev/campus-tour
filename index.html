@@ -9726,6 +9726,7 @@ var CameraFollow = class _CameraFollow {
       this._lastX = e.clientX;
       this._lastY = e.clientY;
       this.targetYaw -= dx * this.rotateSensitivity;
+      if (dx !== 0) this._lastDragTime = performance.now();
       if (this.fpTarget > 0) this.targetPitch = THREE13.MathUtils.clamp(this.targetPitch - dy * this.rotateSensitivity, -1.2, 1.2);
     };
     this._onPointerUp = (e) => {
@@ -9860,8 +9861,31 @@ var CameraFollow = class _CameraFollow {
     this.obstacleFraction = this._obstacleFractionFor(this._lookAt, this._desired);
     this._apply();
   }
+  /**
+   * [자동 정렬] 걸어가는 방향으로 카메라를 천천히 캐릭터 등 뒤로 돌림 (3인칭 게임의 기본 동작)
+   * - 마우스로 돌린 직후 1.5초 동안은 멈춤 · 카메라 쪽으로 걸어올 때(뒤로 걷기)는 돌리지 않음
+   */
+  _autoAlign(delta) {
+    const p = this.target.position;
+    this._prevTarget ??= p.clone();
+    const vx = (p.x - this._prevTarget.x) / Math.max(delta, 1e-3);
+    const vz = (p.z - this._prevTarget.z) / Math.max(delta, 1e-3);
+    this._prevTarget.copy(p);
+    if (!this.autoAlign || this.fpTarget > 0 || this._dragging) return;
+    if (performance.now() - (this._lastDragTime ?? 0) < 1500) return;
+    const speed = Math.hypot(vx, vz);
+    if (speed < 0.6 || speed > 15) return;
+    const want = Math.atan2(vx, vz) + Math.PI;
+    let diff = want - this.targetYaw;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    // 앞으로 가는 성분이 있을 때만 돌림 (옆걸음만 할 때 카메라가 계속 따라 돌며 빙글빙글 도는 현상 방지)
+    const fwd = Math.cos(diff);
+    if (fwd <= 0.15) return;
+    this.targetYaw += diff * damp2((this.autoAlignRate ?? 2.2) * fwd, delta);
+  }
   update(delta) {
     if (!this.enabled) return;
+    this._autoAlign(delta);
     this.focus.lerp(this.target.position, damp2(this.followSmoothing, delta));
     this.yaw += (this.targetYaw - this.yaw) * damp2(this.rotateSmoothing, delta);
     this.pitch += (this.targetPitch - this.pitch) * damp2(this.rotateSmoothing, delta);
@@ -9960,6 +9984,10 @@ var HUD = class {
         <div class="hud__help-row">
           <span class="hud__help-keys"><span class="hud__mouse">\uD720</span></span>
           <span class="hud__help-text">\uC90C \uC778 \xB7 \uC544\uC6C3</span>
+        </div>
+        <div class="hud__help-row">
+          <span class="hud__help-keys"><kbd>R</kbd></span>
+          <span class="hud__help-text">시점을 캐릭터 뒤로</span>
         </div>
         <div class="hud__help-row">
           <span class="hud__help-keys"><kbd>V</kbd></span>
@@ -17757,6 +17785,13 @@ var onModeKey = (e) => {
   if (e.code === "KeyM") setOverviewMode(!state.overview);
   if (e.code === "KeyV" && !state.overview) setPlayMode(state.playMode === "normal" ? "wide" : "normal");
   if (e.code === "KeyF") setPlayMode(state.playMode === "first" && !state.overview ? "normal" : "first");
+  // R: 카메라를 캐릭터 등 뒤로 부드럽게 맞춤 (1인칭에서는 이미 등 뒤라 동작 없음)
+  if (e.code === "KeyR" && !state.overview && !state.busy && cameraFollow.enabled && !cameraFollow.isFirstPerson && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "")) {
+    const want = player.root.rotation.y + Math.PI;
+    const diff = Math.atan2(Math.sin(want - cameraFollow.targetYaw), Math.cos(want - cameraFollow.targetYaw));
+    cameraFollow.setYaw(cameraFollow.targetYaw + diff);
+    cameraFollow._lastDragTime = 0;
+  }
 };
 window.addEventListener("keydown", onModeKey);
 sceneManager.addResizeListener((w, h) => cameraManager.resize(w, h));
@@ -18106,6 +18141,8 @@ sceneManager.addUpdater((delta, elapsed) => {
   playerController.onTurn ??= (amount) => {
     cameraFollow.targetYaw -= amount;
   };
+  // 실내: 걷는 방향으로 카메라 자동 정렬 (전체 캠퍼스 보기에서는 끔)
+  cameraFollow.autoAlign = !!state.indoor && !state.overview;
   playerController.update(delta);
   updateWalkThrough();
   player.update(delta);

@@ -17904,6 +17904,43 @@ function walkIn(interior) {
   interactionManager.unregisterPrefix("enter:");
   interactionManager.registerAll(interior.getInteractionTargets());
   tourUI.record(interior.name);
+  // 문을 지나 들어오면: 화면을 잠깐 어둡게 한 뒤 몇 걸음 안쪽에서 다시 시작
+  // (입구 기둥·외벽에 카메라가 가려지지 않도록 카메라를 캐릭터 바로 뒤로 다시 맞춤)
+  const r = player.root.rotation.y;
+  let dest = null, rot = r;
+  const se = interior.f1?.core?.southEntrance;
+  if (se) {
+    const sp = interior._worldPoint("C", se.x, se.z, player.position.y);
+    if (Math.hypot(sp.x - player.position.x, sp.z - player.position.z) < 4.5) {
+      const ep = interior.getEntryPoint();
+      rot = ep.rotationY;
+      dest = ep.position.clone().setY(player.position.y);
+      // 현관 옆벽에 가리지 않도록 홀 쪽으로 1.5m 더 들어간 곳에서 시작
+      const q = dest.clone();
+      q.x += Math.sin(rot) * 1.5;
+      q.z += Math.cos(rot) * 1.5;
+      if (interior.isInsideFloor1(q.x, q.z)) dest = q;
+    }
+  }
+  if (!dest) {
+    for (const d of [3.2, 2.6, 2.0, 1.4]) {
+      const q = player.position.clone();
+      q.x += Math.sin(r) * d;
+      q.z += Math.cos(r) * d;
+      if (interior.isInsideFloor1(q.x, q.z)) { dest = q; break; }
+    }
+  }
+  if (!dest) return;
+  state.busy = true;
+  refreshGameplay();
+  hud.fade(() => {
+    placePlayer(dest, rot);
+    applyCameraProfile({ immediate: true });
+    cameraFollow.snap();
+  }).then(() => {
+    state.busy = false;
+    refreshGameplay();
+  });
 }
 function walkOut() {
   const interior = state.indoor;

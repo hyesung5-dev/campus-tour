@@ -7761,13 +7761,10 @@ var Interior = class _Interior {
           bot.position.set(-sgn * lw / 2, 0.06, 0);
           const side = new THREE10.Mesh(new THREE10.BoxGeometry(0.05, dh, 0.05), frameMat);
           side.position.set(-sgn * (lw - 0.03), dh / 2, 0);
-          const handle = new THREE10.Mesh(new THREE10.CylinderGeometry(0.022, 0.022, Math.min(1.5, dh * 0.42), 8), matFor("#cfd4d8", false, "steel"));
-          handle.position.set(-sgn * (lw - 0.12), 1.1, 0.09);
-          const handle2 = handle.clone();
-          handle2.position.z = -0.09;
-          pivot.add(glass, top, bot, side, handle, handle2);
+          // 현관 유리문: 양쪽으로 미끄러져 벽 속으로 들어가는 자동문 (손잡이 없음)
+          pivot.add(glass, top, bot, side);
           root.add(pivot);
-          leaves.push({ pivot, sgn });
+          leaves.push({ pivot, sgn, base: sgn * lw, travel: lw * 0.98 });
         }
       }
       this.doors.push({ ...d, root, leaves, open: (d.kind === "swing" || d.kind === "double") && this.doorOpen.get(d.id) ? 1 : 0 });
@@ -7798,7 +7795,7 @@ var Interior = class _Interior {
         else if (d.kind === "double") l.pivot.rotation.y = l.sgn * Math.sign(d.angle || 1) * (d.hinge ?? 1) * 1.55 * d.open;
         else if (d.kind === "elevator") l.mesh.position.z = l.base + l.sgn * l.lw * 0.98 * d.open;
         else if (d.kind === "slide") l.mesh.position.x = (d.slideDir ?? 1) * d.width * 0.97 * d.open;
-        else l.pivot.rotation.y = l.sgn * d.swing * d.open * 1.45;
+        else l.pivot.position.x = l.base + l.sgn * l.travel * d.open;
       }
     }
   }

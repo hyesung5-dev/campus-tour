@@ -9393,7 +9393,7 @@ var CameraFollow = class _CameraFollow {
     } else {
       this.camera.lookAt(this._lookAt);
     }
-    const near = a > 0.5 ? 0.06 : 0.5;
+    const near = a > 0.5 ? 0.15 : 0.5;
     if (this.camera.near !== near) {
       this.camera.near = near;
       this.camera.updateProjectionMatrix();

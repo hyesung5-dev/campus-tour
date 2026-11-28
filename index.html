@@ -845,6 +845,76 @@ kbd {
   width: min(900px, 96vw);
 }
 
+/* ---- HUD 가시성 정리: 화면을 덜 가리도록 작고 투명하게 ---- */
+.hud .panel { background: rgba(255, 252, 255, .82); box-shadow: 0 4px 16px #30206026; }
+.hud__top { top: 12px; left: 12px; padding: 7px 12px; gap: 2px; }
+.hud__logo { font-size: .8rem; }
+.hud__location { font-size: .82rem; }
+.tour-map { width: 210px; top: 12px; right: 12px; padding: 7px; }
+.tour-map__head { margin-bottom: 4px; }
+.tour-map__tools { flex-shrink: 0; }
+.tour-map strong { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tour-map .tour-map__tools button { padding: 2px 6px; min-width: 22px; font-size: 11px; white-space: nowrap; border-radius: 7px; }
+.tour-map canvas { border-radius: 8px; }
+.tour-map small { font-size: 10px; margin-top: 3px; }
+.hud__camera { right: 12px; bottom: 74px; padding: 6px; gap: 4px; }
+.hud__camera-title { display: none; }
+.hud__camera-btn { min-width: 0; min-height: 0; padding: 5px 9px; gap: 8px; font-size: .74rem; border-radius: 9px; border-width: 1.5px; }
+.hud__camera-btn kbd { font-size: .6rem; padding: 0 4px; min-width: 1.3em; }
+.tour-nav { bottom: 10px; padding: 5px; gap: 4px; scrollbar-width: none; }
+.tour-nav button { padding: 7px 12px; font-size: .86rem; border-radius: 9px; }
+/* 게임식 조작 안내: 어두운 반투명 바탕 + 키캡 */
+.hud__keys {
+  position: absolute; left: 12px; bottom: 72px;
+  display: flex; align-items: flex-end; gap: 14px;
+  padding: 8px 14px 7px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
+  background: rgba(18, 14, 32, .55); backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  font: inherit; color: #fff; cursor: pointer;
+}
+.hud__keys:hover { background: rgba(18, 14, 32, .68); }
+.hud__keys kbd, .hud__help kbd {
+  min-width: 22px; height: 22px; padding: 0 5px; margin: 0;
+  display: inline-grid; place-items: center;
+  border: 0; border-radius: 5px;
+  background: linear-gradient(#ffffff, #e6e1f2); color: #241a3d;
+  box-shadow: 0 2px 0 #8d82a8, 0 3px 4px rgba(0,0,0,.35);
+  font-size: .68rem; font-weight: 800; line-height: 1;
+}
+.gk { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.gk em { font-style: normal; font-size: .66rem; font-weight: 700; letter-spacing: .02em; color: rgba(255,255,255,.88); white-space: nowrap; }
+.gk__wasd { display: grid; grid-template-columns: repeat(3, 22px); gap: 3px; }
+.gk__wasd .gk__w { grid-column: 2; grid-row: 1; }
+.gk__wasd kbd:not(.gk__w) { grid-row: 2; }
+.gk__mouse { width: 18px; height: 26px; border-radius: 9px; border: 2px solid #fff; position: relative; margin-bottom: 1px; }
+.gk__mouse::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 9px; background: #fff; transform: translateX(-50%); }
+.gk__mouse i { position: absolute; left: 0; top: 0; width: 7px; height: 9px; border-top-left-radius: 7px; background: #b99cff; }
+.gk--more { padding-left: 12px; border-left: 1px solid rgba(255,255,255,.18); }
+.gk--more em { color: #cdb8ff; }
+.hud__keys[aria-expanded="true"] .gk--more kbd { background: linear-gradient(#c9b3ff, #9f7fe8); }
+.hud__help {
+  bottom: 152px; left: 12px; grid-template-columns: auto auto; gap: 7px 22px; padding: 10px 14px;
+  font-size: .74rem; background: rgba(18, 14, 32, .68) !important; border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 4px 14px rgba(0,0,0,.2) !important;
+}
+.hud__help .hud__help-text { color: rgba(255,255,255,.9); }
+.hud__help .hud__help-or { color: rgba(255,255,255,.5); }
+.hud__help .hud__help-keys { gap: 3px; }
+.hud__help .hud__mouse { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.35); color: #fff; }
+.hud__help.is-collapsed { display: none; }
+.tour-nav { display: flex; align-items: center; }
+.tour-nav .hud__camera { position: static; transform: none; display: flex; gap: 3px; padding: 0; background: none; box-shadow: none; border: 0; backdrop-filter: none; }
+.tour-nav .hud__camera-btn { padding: 7px 10px; font-size: .86rem; background: transparent; border-color: transparent; color: #51338e; }
+.tour-nav .hud__camera-btn:hover { background: #f3edff; }
+.tour-nav .hud__camera-btn.is-active { background: #7952c7; border-color: #7952c7; color: #fff; }
+.tour-nav .hud__camera-btn.is-active kbd { color: #51338e; }
+.tour-nav__sep { width: 1px; align-self: stretch; margin: 4px 4px; background: #d9cbf5; }
+@media (pointer: coarse) { .hud__keys { display: none; } }
+@media (max-width: 700px) {
+  .tour-map { width: 140px; top: 70px; }
+  .hud__keys { display: none; }
+}
+
 #boot-msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-family:system-ui,sans-serif;color:#22313f;line-height:1.6;pointer-events:none}
 </style>
 <script type="importmap">
@@ -9491,7 +9561,13 @@ var HUD = class {
         <div class="dialogue__text" data-ref="dialogueText"></div>
         <button class="btn btn--primary btn--small dialogue__next" data-ref="next">\uB2E4\uC74C</button>
       </div>
-      <div class="hud__help panel panel--compact">
+      <button class="hud__keys" data-ref="helpToggle" aria-expanded="false" title="전체 조작법 보기 (H)">
+        <span class="gk"><span class="gk__wasd"><kbd class="gk__w">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><em>이동</em></span>
+        <span class="gk"><span class="gk__mouse" aria-hidden="true"><i></i></span><em>드래그 · 시점</em></span>
+        <span class="gk"><kbd>E</kbd><em>출입 · 정보</em></span>
+        <span class="gk gk--more"><kbd>H</kbd><em data-ref="helpToggleText">조작법</em></span>
+      </button>
+      <div class="hud__help panel panel--compact is-collapsed" data-ref="help">
         <div class="hud__help-row">
           <span class="hud__help-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="hud__help-or">/</span><kbd>\u2191</kbd><kbd>\u2190</kbd><kbd>\u2193</kbd><kbd>\u2192</kbd></span>
           <span class="hud__help-text">\uC774\uB3D9</span>
@@ -9541,6 +9617,18 @@ var HUD = class {
     this.refs.prompt.addEventListener("click", activate);
     this.refs.prompt.addEventListener("keydown", (e) => e.key === "Enter" && activate());
     this.refs.elevatorClose.addEventListener("click", () => this.hideFloorSelector());
+    this.toggleHelp = (open) => {
+      const show = open ?? this.refs.help.classList.contains("is-collapsed");
+      this.refs.help.classList.toggle("is-collapsed", !show);
+      this.refs.helpToggle.setAttribute("aria-expanded", String(show));
+      this.refs.helpToggleText.textContent = show ? "닫기" : "조작법";
+    };
+    this.refs.helpToggle.addEventListener("click", (e) => { this.toggleHelp(); e.currentTarget.blur(); });
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "KeyH" || e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? "")) return;
+      if (this.el.classList.contains("is-hidden")) return;
+      this.toggleHelp();
+    });
     this._onKeyDown = (e) => {
       if (this.isFloorSelectorOpen && e.code === "Escape") this.hideFloorSelector();
       if (this.isFloorSelectorOpen && /^Digit[1-9]$/.test(e.code)) {
@@ -10209,6 +10297,19 @@ var TourUI = class _TourUI {
       <div class="tour-joy"><i></i></div><button class="tour-run" aria-label="\uB2EC\uB9AC\uAE30">\uB2EC\uB9AC\uAE30</button>
       <section class="tour-popup panel is-hidden"></section>`;
     hud2.el.append(...extra.children);
+    {
+      // 카메라 모드 버튼을 아래 메뉴 막대로 합침 ("전체보기"는 "전체 캠퍼스"와 같은 기능이라 하나만 남김)
+      const nav = hud2.el.querySelector(".tour-nav");
+      nav.querySelector('[data-act="map"]')?.remove();
+      const cam = hud2.refs?.cameraBar ?? hud2.el.querySelector(".hud__camera");
+      if (cam) {
+        cam.classList.remove("panel", "panel--compact");
+        nav.prepend(cam);
+        const sep = document.createElement("span");
+        sep.className = "tour-nav__sep";
+        cam.after(sep);
+      }
+    }
     this.popup = hud2.el.querySelector(".tour-popup");
     hud2.el.querySelector(".tour-nav").addEventListener("click", (e) => this._nav(e.target.dataset.act));
     this._initJoystick();

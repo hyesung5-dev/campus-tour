@@ -8952,6 +8952,10 @@ var PlayerController = class {
     this.runMultiplier = runMultiplier;
     this.runHeld = false;
     this.enabled = false;
+    // 1인칭 회전 모드 (main 에서 매 프레임 설정) · 회전 속도 rad/s
+    this.turnMode = false;
+    this.turnRate = 2.4;
+    this.onTurn = null;
     this.keys = /* @__PURE__ */ new Set();
     this.moveDirection = { x: 0, z: 0 };
     this._next = { x: 0, y: 0, z: 0 };
@@ -9011,6 +9015,13 @@ var PlayerController = class {
     const player2 = this.player;
     const vel = player2.velocity;
     const input = this.enabled ? this.getInputVector() : { x: 0, z: 0 };
+    // 1인칭: A/D(←/→)는 옆걸음 대신 시선(몸) 회전, W/S 는 바라보는 방향으로 전진·후진
+    if (this.turnMode) {
+      const turn = this.enabled ? (this._pressed("right") ? 1 : 0) - (this._pressed("left") ? 1 : 0) : 0;
+      if (turn !== 0) this.onTurn?.(turn * this.turnRate * delta);
+      input.x = 0;
+      input.z = this.enabled ? (this._pressed("forward") ? 1 : 0) - (this._pressed("backward") ? 1 : 0) : 0;
+    }
     const hasInput = input.x !== 0 || input.z !== 0;
     const yaw = this.getViewYaw();
     const sin = Math.sin(yaw);
@@ -17579,6 +17590,11 @@ var campusCenter = { x: (bounds.minX + bounds.maxX) / 2, z: (bounds.minZ + bound
 var uiTimer = 0;
 var lastFloor = 0;
 sceneManager.addUpdater((delta, elapsed) => {
+  // 1인칭일 때 A/D 로 시선 회전 (드래그 회전과 같은 방향)
+  playerController.turnMode = !state.overview && cameraFollow.enabled && cameraFollow.isFirstPerson;
+  playerController.onTurn ??= (amount) => {
+    cameraFollow.targetYaw -= amount;
+  };
   playerController.update(delta);
   updateWalkThrough();
   player.update(delta);

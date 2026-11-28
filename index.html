@@ -5717,11 +5717,11 @@ var Floor3Methods = {
     this._roundTable3(n, y0, tb.x, tb.z, tb.radius, tb.chairs);
     this._map(n, "table", tb.x - tb.radius - 0.4, tb.x + tb.radius + 0.4, tb.z - tb.radius - 0.4, tb.z + tb.radius + 0.4, "\uD14C\uC774\uBE14");
     if (f4) {
-      this._banner(n, y0, cx0 + 0.7, zN + 0.55, 0, "물리치료과 안내", "#2a64c4");
-      this._banner(n, y0, cx0 + 1.6, zN + 0.55, 0, "응급구조과", "#d23b3b");
+      this._banner(n, y0, cx0 + 0.7, zN + 0.18, 0, "물리치료과 안내", "#2a64c4");
+      this._banner(n, y0, cx0 + 1.6, zN + 0.18, 0, "응급구조과", "#d23b3b");
     } else {
-      this._banner(n, y0, cx0 + 0.7, zN + 0.55, 0, "\uCDE8\uC5C5 \uC9C0\uC6D0 \uC548\uB0B4", "#2a64c4");
-      this._banner(n, y0, cx0 + 1.6, zN + 0.55, 0, "\uD559\uACFC \uD589\uC0AC \uC548\uB0B4", "#e0a52a");
+      this._banner(n, y0, cx0 + 0.7, zN + 0.18, 0, "\uCDE8\uC5C5 \uC9C0\uC6D0 \uC548\uB0B4", "#2a64c4");
+      this._banner(n, y0, cx0 + 1.6, zN + 0.18, 0, "\uD559\uACFC \uD589\uC0AC \uC548\uB0B4", "#e0a52a");
     }
     this.signs.push({ zone: "C", floor: n, x: cx0 + 0.02, y: y0 + 2.6, z: tb.z + 2.4, rot: Math.PI / 2, w: 0.7, h: 0.2, style: "led", lines: ["D-100"] });
     this.signs.push({ zone: "C", floor: n, x: cx0 + 0.013, y: y0 + 1.6, z: ec.z[1] - 1.6, rot: Math.PI / 2, w: 1, h: 0.8, style: "directory", lines: this._directoryLines(n) });
@@ -5825,8 +5825,8 @@ var Floor3Methods = {
       this._roundTable3(n, y0 + step, hl.x[0] + 4.6, zS - 2.3, 0.5, 4, "#ece9e2", "#b98352");
       this._roundTable3(n, y0 + step, hl.x[1] - 2.2, zS - 2.3, 0.5, 4, "#ece9e2", "#b98352");
       this._squareTable3(n, y0 + step, hl.x[1] - 2.4, zh + 2.9, 1.2, 0.75);
-      this._banner(n, y0 + step, hl.openings[0][1] - 0.9, zh + 0.75, Math.PI, "응급구조과 동문장학회", "#ef7d22");
-      this._banner(n, y0 + step, hl.openings[0][1] - 1.7, zh + 0.75, Math.PI, "인공지능 리터러시 무료교육", "#2f74c8");
+      this._banner(n, y0 + step, hl.openings[0][1] - 1.4, zh + 0.18, Math.PI, "응급구조과 동문장학회", "#ef7d22");
+      this._banner(n, y0 + step, hl.openings[0][1] - 2.2, zh + 0.18, Math.PI, "인공지능 리터러시 무료교육", "#2f74c8");
     } else {
       this._roundTable3(n, y0 + step, hl.x[0] + 2.2, zh + 2, 0.48, 3, "#ecebe7", "#d9b27c");
       this._roundTable3(n, y0 + step, hl.x[1] - 2.2, zh + 2, 0.48, 3, "#ecebe7", "#d9b27c");
@@ -5859,8 +5859,8 @@ var Floor3Methods = {
     this._box(n, op0 - 0.5, op0 - 0.25, y0, y0 + 1.75, szN - 0.3, szN - 0.08, "#1b1c1f", { solid: true });
     this.signs.push({ zone: "C", floor: n, x: op0 - 0.375, y: y0 + 1.15, z: szN - 0.305, rot: Math.PI, w: 0.22, h: 1.0, style: "academic", lines: ["학과 안내", "2"] });
     // 배너: 통로를 막지 않도록 수납함 오른쪽 벽(안내 벽 서쪽 끝과 만나는 벽)에 붙여 세움
-    this._banner(n, y0, sw.x[0] + 0.24, szN - 1.0, Math.PI / 2, "국가시험 합격 축하", "#1f86d6");
-    this._banner(n, y0, sw.x[0] + 0.24, szN - 1.8, Math.PI / 2, "물리치료과 취업박람회", "#3a62c2");
+    this._banner(n, y0, sw.x[0] + 0.15, szN - 1.0, Math.PI / 2, "국가시험 합격 축하", "#1f86d6");
+    this._banner(n, y0, sw.x[0] + 0.15, szN - 1.8, Math.PI / 2, "물리치료과 취업박람회", "#3a62c2");
     // 중앙 공간 쪽 면: 학과 안내 게시물
     this._board3(n, (sw.x[0] + op0) / 2, szS, 1, y0, 2.8, "green", "학과 안내");
   },
@@ -6331,7 +6331,15 @@ var Floor3Methods = {
   },
   /** [v6-4F] 4층 복도 장식: 학술 포스터(일정 간격) · 분리수거함 · 학과 배너 */
   _wingDecor4(n, y0, wing, faceOf, rooms) {
+    // 같은 쪽 벽의 문(양개문 포함)과 겹치는 포스터·배너는 놓지 않음
+    const D4 = this.fx.dims;
+    const onDoor = (side, x, half) => (rooms ?? []).some((r) => r.side === side && [r.doorX, r.doorX2].some((dx) => {
+      if (dx == null) return false;
+      const dw = r.spec?.double ? D4.doubleWidth ?? 1.6 : D4.doorWidth ?? 1;
+      return Math.abs(dx - x) < dw / 2 + half + 0.15;
+    }));
     (wing.posters ?? []).forEach((ps, i) => {
+      if (onDoor(ps.side, ps.x, 0.33)) return;
       const [face2, dir] = faceOf(ps.side);
       this._spec(n, { kind: "box", x: ps.x, y: y0 + 1.55, z: face2 + dir * 0.012, sx: 0.66, sy: 0.94, sz: 0.012, rot: 0, color: "#e9eef0" });
       this.signs.push({ zone: this.cz, floor: n, x: ps.x, y: y0 + 1.55, z: face2 + dir * 0.022, rot: dir > 0 ? 0 : Math.PI, w: 0.6, h: 0.86, style: "academic", lines: ["물리치료 연구", String(i)] });
@@ -6344,8 +6352,9 @@ var Floor3Methods = {
       ["#e44d3a", "#f2b632", "#3a8de4", "#47b35b"].forEach((c, k) => this._box(n, rc.x - 0.27 + k * 0.14, rc.x - 0.15 + k * 0.14, y0 + 0.5, y0 + 0.52, z - 0.15, z + 0.15, c));
     }
     for (const bn of wing.banners ?? []) {
+      if (onDoor(bn.side, bn.x, 0.35)) continue;
       const [face2, dir] = faceOf(bn.side);
-      this._banner(n, y0, bn.x, face2 + dir * 0.45, dir > 0 ? 0 : Math.PI, bn.text, bn.color);
+      this._banner(n, y0, bn.x, face2 + dir * 0.16, dir > 0 ? 0 : Math.PI, bn.text, bn.color);
     }
   },
   /** 3층 호실 1칸 */
@@ -7235,7 +7244,10 @@ var Interior = class _Interior {
     this._box(n, d0, d1, y0, y0 + 0.012, z - 0.6, z + 0.6, "#e2c044");
   }
   _banner(n, y0, x, z, rot, text, color) {
-    this._box(n, x - 0.2, x + 0.2, y0, y0 + 0.06, z - 0.35, z + 0.35, "#6f767d", { solid: true });
+    // 받침대는 배너 면과 같은 방향으로 얇게 (벽에 붙여 세웠을 때 길목으로 튀어나오지 않게)
+    const along = Math.abs(Math.sin(rot)) < 0.5;
+    const hx = along ? 0.34 : 0.12, hz = along ? 0.12 : 0.34;
+    this._box(n, x - hx, x + hx, y0, y0 + 0.05, z - hz, z + hz, "#6f767d", { solid: true });
     this.signs.push({ zone: this.cz, floor: n, x, y: y0 + 1.05, z, rot, w: 0.6, h: 1.8, style: "banner", lines: [text], color });
   }
   _extinguisher(n, y0, x, z) {
@@ -8919,7 +8931,7 @@ var V10Methods = {
     // 출입문 주변 안내문
     this._box(n, r.doorX + dw / 2 + 0.25, r.doorX + dw / 2 + 0.75, y0 + 1.15, y0 + 1.85, face - 0.03, face - 0.02, "#3f9b55");
     this.signs.push({ zone: this.cz, floor: n, x: r.doorX + dw / 2 + 0.5, y: y0 + 1.5, z: face - 0.031, rot: Math.PI, w: 0.44, h: 0.64, style: "notice", lines: ["상담 안내", "운영 시간"] });
-    this._banner(n, y0, r.doorX - dw / 2 - 1.5, wallZ - T / 2 - 0.45, Math.PI, "학생상담센터 안내", "#4caf7a");
+    this._banner(n, y0, r.doorX - dw / 2 - 1.5, wallZ - T / 2 - 0.16, Math.PI, "학생상담센터 안내", "#4caf7a");
   },
   /** [v10] 엘리베이터 탑승 칸 안에 있는지 (층 + 구역 C 로컬) */
   _inCar(p, floor) {

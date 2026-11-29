@@ -902,6 +902,34 @@ kbd {
 .hud__help .hud__help-keys { gap: 3px; }
 .hud__help .hud__mouse { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.35); color: #fff; }
 .hud__help.is-collapsed { display: none; }
+/* 엘리베이터 탑승 칸 버튼 패널 (실제 승강기 조작반 모양) */
+.lift-panel {
+  position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
+  width: 132px; padding: 14px 14px 12px; border-radius: 12px;
+  background: linear-gradient(135deg, #d9dde1 0%, #b9bfc5 45%, #e3e6e9 55%, #aeb4ba 100%);
+  border: 1px solid #8f969c; box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.7);
+  display: grid; gap: 12px; justify-items: center; font-family: inherit; z-index: 4;
+}
+.lift-panel__display {
+  width: 100%; height: 46px; border-radius: 6px; background: #0b0d10; box-shadow: inset 0 2px 6px #000;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  color: #ff5a3c; font: 800 1.7rem/1 "Consolas", "D2Coding", monospace; text-shadow: 0 0 8px rgba(255,90,60,.7);
+}
+.lift-panel__arrow { font-size: 1rem; }
+.lift-panel__grid { display: grid; grid-template-columns: repeat(2, 42px); gap: 10px; direction: rtl; }
+.lift-panel__grid button, .lift-panel__doors button {
+  width: 42px; height: 42px; border-radius: 50%; cursor: pointer;
+  border: 3px solid #9ca3a9; background: radial-gradient(circle at 35% 30%, #fbfbfb, #cfd3d6 70%);
+  box-shadow: 0 2px 3px rgba(0,0,0,.35), inset 0 -2px 3px rgba(0,0,0,.15);
+  font: 800 1rem/1 inherit; color: #2a2e33; direction: ltr;
+}
+.lift-panel__grid button:hover, .lift-panel__doors button:hover { border-color: #f0a640; }
+.lift-panel__grid button:active, .lift-panel__doors button:active { transform: translateY(1px); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+.lift-panel__grid button.is-lit { border-color: #ff8a1e; color: #c4500a; box-shadow: 0 0 10px 3px rgba(255,150,40,.85), inset 0 0 6px rgba(255,170,60,.9); }
+.lift-panel__doors { display: flex; gap: 10px; }
+.lift-panel__doors button { font-size: .62rem; letter-spacing: -1px; }
+.lift-panel__hint { font-size: .68rem; font-weight: 700; color: #3a3f45; text-align: center; line-height: 1.35; }
+@media (max-width: 700px) { .lift-panel { right: 10px; transform: translateY(-50%) scale(.85); } }
 .tour-nav { display: flex; align-items: center; }
 .tour-nav .hud__camera { position: static; transform: none; display: flex; gap: 3px; padding: 0; background: none; box-shadow: none; border: 0; backdrop-filter: none; }
 .tour-nav .hud__camera-btn { padding: 7px 10px; font-size: .86rem; background: transparent; border-color: transparent; color: #51338e; }
@@ -5717,8 +5745,8 @@ var Floor3Methods = {
     this._roundTable3(n, y0, tb.x, tb.z, tb.radius, tb.chairs);
     this._map(n, "table", tb.x - tb.radius - 0.4, tb.x + tb.radius + 0.4, tb.z - tb.radius - 0.4, tb.z + tb.radius + 0.4, "\uD14C\uC774\uBE14");
     if (f4) {
-      this._banner(n, y0, cx0 + 0.7, zN + 0.18, 0, "물리치료과 안내", "#2a64c4");
-      this._banner(n, y0, cx0 + 1.6, zN + 0.18, 0, "응급구조과", "#d23b3b");
+      this._banner(n, y0, cx0 + 0.15, zN + 0.9, Math.PI / 2, "물리치료과 안내", "#2a64c4");
+      this._banner(n, y0, cx0 + 0.15, zN + 1.7, Math.PI / 2, "응급구조과", "#d23b3b");
     } else {
       this._banner(n, y0, cx0 + 0.7, zN + 0.18, 0, "\uCDE8\uC5C5 \uC9C0\uC6D0 \uC548\uB0B4", "#2a64c4");
       this._banner(n, y0, cx0 + 1.6, zN + 0.18, 0, "\uD559\uACFC \uD589\uC0AC \uC548\uB0B4", "#e0a52a");
@@ -8165,7 +8193,7 @@ var Interior = class _Interior {
     for (const d of this.doors) {
       let target;
       if (d.kind === "swing" || d.kind === "double") target = this.doorOpen.get(d.id) ? 1 : 0;
-      else if (d.kind === "elevator") target = this.elevatorOpen.get(d.floor) || this._inCar(playerPos, d.floor) || (d.open > 0.05 && this._nearDoorway(d, playerPos, 0.9)) ? 1 : 0;
+      else if (d.kind === "elevator") target = this.elevatorRiding ? 0 : this.elevatorOpen.get(d.floor) || this._inCar(playerPos, d.floor) || this._nearDoorway(d, playerPos, 1.6) ? 1 : 0;
       else if (d.kind === "slide") {
         // [v10] 자동문: 가까이 오면 열림, 문 사이에 있으면 닫히지 않음
         const [wx, wz] = this.fromZone(d.zone, d.x, d.z);
@@ -8414,14 +8442,15 @@ var Interior = class _Interior {
   }
   /** InteractionManager 등록용 대상 (월드 좌표, 층 높이 포함) */
   getInteractionTargets() {
-    return this.localTargets.map((t) => {
+    // 엘리베이터는 호출(E) 없이 다가가면 문이 열리고, 안에서 조작반 버튼으로 이동
+    return this.localTargets.filter((t) => t.type !== "elevator").map((t) => {
       const p = this._worldPoint(t.zone, t.x, t.z, this.floorY(t.floor));
       let label;
       if (t.type === "room") {
         const d = t.payload.data;
         label = { title: d.name, lines: [d.roomNumber ? `${d.roomNumber}\uD638` : d.status ?? "\uD638\uC2E4 \uBC88\uD638 \uC815\uBCF4 \uC5C6\uC74C", d.department ?? (d.contentSlot ? "\uCF58\uD150\uCE20 \uC5F0\uACB0 \uC9C0\uC810" : "\uACF5\uC6A9 \uACF5\uAC04")], action: d.contentSlot ? "\uC2DC\uC124 \uC815\uBCF4 \xB7 \uCF58\uD150\uCE20" : "\uC815\uBCF4 \uBCF4\uAE30" };
       } else if (t.type === "elevator") {
-        label = { title: "\uC5D8\uB9AC\uBCA0\uC774\uD130", lines: [`\uD604\uC7AC ${t.floor}\uCE35 \xB7 1~${this.topFloor}\uCE35 \uC6B4\uD589`], action: "\uD638\uCD9C \xB7 \uCE35 \uC120\uD0DD" };
+        label = { title: "\uC5D8\uB9AC\uBCA0\uC774\uD130", lines: [`\uD604\uC7AC ${t.floor}\uCE35 \xB7 1~${this.topFloor}\uCE35 \uC6B4\uD589`], action: "\uD638\uCD9C (\uBB38 \uC5F4\uAE30)" };
       } else if (t.type === "facility") {
         label = { title: t.payload.title, lines: t.payload.lines, action: "\uC548\uB0B4 \uBCF4\uAE30" };
       } else if (t.type === "door") {
@@ -9478,7 +9507,12 @@ var PlayerController = class {
       input.z = this.enabled ? (this._pressed("forward") ? 1 : 0) - (this._pressed("backward") ? 1 : 0) : 0;
     }
     const hasInput = input.x !== 0 || input.z !== 0;
-    const yaw = this.getViewYaw();
+    // [방향 고정] 같은 키를 누르고 있는 동안에는 처음 누른 순간의 카메라 방향 기준으로 계속 이동
+    // → 카메라가 자동으로 돌아가도 캐릭터가 왔다 갔다 하지 않음 (키를 바꾸거나 마우스로 돌리면 새 기준)
+    const sig = `${input.x},${input.z}`;
+    if (!this.inputLatch || !hasInput || sig !== this._latchSig || this.shouldRelatch?.()) this._latchYaw = this.getViewYaw();
+    this._latchSig = hasInput ? sig : null;
+    const yaw = this.inputLatch ? this._latchYaw : this.getViewYaw();
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     const dirX = -sin * input.z + cos * input.x;
@@ -9883,17 +9917,21 @@ var CameraFollow = class _CameraFollow {
     const vx = (p.x - this._prevTarget.x) / Math.max(delta, 1e-3);
     const vz = (p.z - this._prevTarget.z) / Math.max(delta, 1e-3);
     this._prevTarget.copy(p);
+    const speed = Math.hypot(vx, vz);
+    this._moveTime = speed >= 0.6 && speed <= 15 ? (this._moveTime ?? 0) + delta : 0;
     if (!this.autoAlign || this.fpTarget > 0 || this._dragging) return;
     if (performance.now() - (this._lastDragTime ?? 0) < 1500) return;
-    const speed = Math.hypot(vx, vz);
-    if (speed < 0.6 || speed > 15) return;
+    // 0.35초 이상 계속 걸을 때만 (잠깐 돌아서는 동작에는 반응하지 않음)
+    if (this._moveTime < 0.35) return;
     const want = Math.atan2(vx, vz) + Math.PI;
     let diff = want - this.targetYaw;
     diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    // 앞으로 가는 성분이 있을 때만 돌림 (옆걸음만 할 때 카메라가 계속 따라 돌며 빙글빙글 도는 현상 방지)
+    // 정반대(카메라 쪽으로 걸어올 때)는 한쪽 방향으로만 돌게 고정 (좌우로 떨리지 않게)
+    if (Math.abs(diff) > 2.95) diff = (this._lastAlignSign ?? 1) * Math.abs(diff);
+    else this._lastAlignSign = Math.sign(diff) || 1;
+    // 앞쪽은 빠르게, 옆·뒤는 조금 천천히 (이동 방향은 PlayerController 의 방향 고정으로 유지됨)
     const fwd = Math.cos(diff);
-    if (fwd <= 0.15) return;
-    this.targetYaw += diff * damp2((this.autoAlignRate ?? 2.2) * fwd, delta);
+    this.targetYaw += diff * damp2((this.autoAlignRate ?? 2.2) * (0.55 + 0.45 * Math.max(fwd, 0)), delta);
   }
   update(delta) {
     if (!this.enabled) return;
@@ -18019,13 +18057,124 @@ function updateWalkThrough() {
 }
 var wait = (ms) => new Promise((r) => setTimeout(r, ms));
 var elevatorFloor = null;
+// [엘리베이터] 밖에서 E = 호출(문 열림) → 안으로 걸어 들어가면 버튼 패널이 나타나고 마우스로 층 버튼을 누름
 function callElevator(interior, floor) {
-  elevatorFloor = floor;
+  if (interior.elevatorRiding) return;
   interior.elevatorOpen.set(floor, true);
-  state.panelOpen = true;
-  refreshGameplay();
-  hud.showFloorSelector(interior.floorNumbers, floor);
+  clearTimeout(interior._liftCloseTimer);
+  interior._liftCloseTimer = setTimeout(() => interior.elevatorOpen.set(floor, false), 8000);
+  hud.showPrompt({ title: "엘리베이터", lines: ["문이 열렸어요 · 안으로 들어가서 층 버튼을 눌러 주세요"], action: "탑승" });
 }
+var liftPanel = (() => {
+  const el = document.createElement("div");
+  el.className = "lift-panel is-hidden";
+  el.innerHTML = `
+    <div class="lift-panel__display"><span class="lift-panel__arrow" data-arrow></span><b data-floor>1</b></div>
+    <div class="lift-panel__grid" data-grid></div>
+    <div class="lift-panel__doors">
+      <button data-act="open" aria-label="열림">◀│▶</button>
+      <button data-act="close" aria-label="닫힘">▶│◀</button>
+    </div>
+    <div class="lift-panel__hint">가고 싶은 층 버튼을 눌러 주세요</div>`;
+  (hud?.el ?? document.body).appendChild(el);
+  const grid = el.querySelector("[data-grid]");
+  const floorEl = el.querySelector("[data-floor]");
+  const arrowEl = el.querySelector("[data-arrow]");
+  let built = null;
+  const api = {
+    el,
+    build(floors) {
+      const key = floors.join(",");
+      if (built === key) return;
+      built = key;
+      grid.innerHTML = [...floors].reverse().map((n) => `<button data-floor="${n}">${n}</button>`).join("");
+    },
+    show(on) {
+      el.classList.toggle("is-hidden", !on);
+    },
+    setFloor(n, dir = 0) {
+      floorEl.textContent = String(n);
+      arrowEl.textContent = dir > 0 ? "▲" : dir < 0 ? "▼" : "";
+    },
+    light(n, on) {
+      grid.querySelector(`[data-floor="${n}"]`)?.classList.toggle("is-lit", on);
+    }
+  };
+  el.addEventListener("pointerdown", (e) => e.stopPropagation());
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    b.blur();
+    const interior = state.indoor;
+    if (!interior || interior.elevatorRiding) return;
+    const here = interior.floorAt(player.position.y);
+    if (b.dataset.floor) rideElevator(interior, Number(b.dataset.floor));
+    else if (b.dataset.act === "open") {
+      interior.elevatorOpen.set(here, true);
+      clearTimeout(interior._liftCloseTimer);
+      interior._liftCloseTimer = setTimeout(() => interior.elevatorOpen.set(here, false), 5000);
+    } else if (b.dataset.act === "close") interior.elevatorOpen.set(here, false);
+  });
+  return api;
+})();
+async function rideElevator(interior, floor) {
+  const from = interior.floorAt(player.position.y);
+  if (interior.elevatorRiding) return;
+  if (floor === from) {
+    interior.elevatorOpen.set(from, true);
+    return;
+  }
+  interior.elevatorRiding = true;
+  liftPanel.light(floor, true);
+  interior.elevatorOpen.set(from, false);
+  state.busy = true;
+  refreshGameplay();
+  const dir = floor > from ? 1 : -1;
+  liftPanel.setFloor(from, dir);
+  await wait(1100);
+  // 문이 닫힌 채로 층 표시가 바뀌다가, 도착 직전에 같은 칸 위치 그대로 목표 층으로 옮김
+  for (let f = from + dir; f !== floor + dir; f += dir) {
+    await wait(700);
+    liftPanel.setFloor(f, f === floor ? 0 : dir);
+  }
+  await wait(300);
+  // 도착: 엘리베이터에서 내린 상태로 (문을 등지고 엘리베이터 앞 복도에 서 있음)
+  await hud.fade(() => {
+    const p = interior.getElevatorPoint(floor);
+    const pos = p.position.clone();
+    pos.x += Math.sin(p.rotationY) * 1.0;
+    pos.z += Math.cos(p.rotationY) * 1.0;
+    // 복도 쪽(엘리베이터가 왼편에 보이는 방향)을 바라보게 → 카메라가 문·맞은편 벽에 끼지 않음
+    placePlayer(pos, p.rotationY + Math.PI / 2);
+    interior.updateVisibility(player.position.y);
+    campus.setOutsideVisible(outsideVisible());
+    applyCameraProfile({ immediate: true });
+    cameraFollow.snap();
+    liftPanel.light(floor, false);
+    interior.elevatorRiding = false;
+  }, { duration: 300 });
+  state.busy = false;
+  refreshGameplay();
+}
+/** 매 프레임: 탑승 칸 안에 있으면 버튼 패널 표시 */
+function updateLiftPanel() {
+  const it = state.indoor;
+  const fl = it ? it.floorAt(player.position.y) : null;
+  const inCar = !!it && !state.overview && (it.elevatorRiding || it._inCar?.(player.position, fl));
+  if (inCar) {
+    liftPanel.build(it.floorNumbers);
+    if (!it.elevatorRiding) liftPanel.setFloor(fl, 0);
+  }
+  liftPanel.show(inCar);
+}
+// 탑승 칸 안에서는 숫자 키로도 층 버튼을 누를 수 있음
+window.addEventListener("keydown", (e) => {
+  if (!/^Digit[1-9]$/.test(e.code) || e.repeat) return;
+  const it = state.indoor;
+  if (!it || it.elevatorRiding || state.overview) return;
+  const n = Number(e.code.slice(5));
+  if (it._inCar?.(player.position, it.floorAt(player.position.y)) && it.floorNumbers.includes(n)) rideElevator(it, n);
+});
 async function onElevatorFloor(floor) {
   const interior = state.indoor;
   const from = elevatorFloor;
@@ -18155,8 +18304,11 @@ sceneManager.addUpdater((delta, elapsed) => {
   };
   // 실내: 걷는 방향으로 카메라 자동 정렬 (전체 캠퍼스 보기에서는 끔)
   cameraFollow.autoAlign = !!state.indoor && !state.overview;
+  playerController.inputLatch = cameraFollow.autoAlign && !cameraFollow.isFirstPerson;
+  playerController.shouldRelatch ??= () => performance.now() - (cameraFollow._lastDragTime ?? 0) < 150;
   playerController.update(delta);
   updateWalkThrough();
+  updateLiftPanel();
   player.update(delta);
   if (state.indoor && !state.overview && state.indoor.ceilingAt) {
     const it = state.indoor;
